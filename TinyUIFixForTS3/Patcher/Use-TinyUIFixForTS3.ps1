@@ -6676,13 +6676,13 @@ try
 	{
 		Find-DBPFManipulationAssemblies | % {Add-Type -LiteralPath $_.FullName}
 
-		if (-not $NonInteractive)
+		if ($IsWindowsOrMacOS -or -not $NonInteractive)
 		{
 			if (-not (Test-RequiredDBPFManipulationTypesAreLoaded))
 			{
 				if ($IsWindowsOrMacOS)
 				{
-					if (Read-YesOrNo "To manipulate Sims 3 package files this program requires a library with an S3PI-compatible interface: no such library was found on this computer.$([Environment]::NewLine)Would you like to download S3PI by Peter Jones (https://s3pi.sourceforge.net) now?")
+					if ($NonInteractive -or (Read-YesOrNo "To manipulate Sims 3 package files this program requires a library with an S3PI-compatible interface: no such library was found on this computer.$([Environment]::NewLine)Would you like to download S3PI by Peter Jones (https://s3pi.sourceforge.net) now?"))
 					{
 						$BinariesPath = Join-Path $PSScriptRoot Binaries
 						$7zCommandNames = if ($IsWindows) {'7zr', '7z'} else {'7zz'}
@@ -6690,7 +6690,7 @@ try
 
 						if ($Null -eq $7zCommandNames.Where({Test-Path -LiteralPath ($7z = Join-Path $BinariesPath $_)}, 'First')[0] -and $Null -eq $7zCommandNames.Where({($7z = (Get-Command $_ -ErrorAction Ignore).Source)}, 'First')[0])
 						{
-							if (Read-YesOrNo "7-zip is required to extract a downloaded copy of S3PI by Peter Jones: 7-zip was not found on this computer.$([Environment]::NewLine)Would you like to download 7-zip by Igor Pavlov (https://www.7-zip.org) now?")
+							if ($NonInteractive -or (Read-YesOrNo "7-zip is required to extract a downloaded copy of S3PI by Peter Jones: 7-zip was not found on this computer.$([Environment]::NewLine)Would you like to download 7-zip by Igor Pavlov (https://www.7-zip.org) now?"))
 							{
 								if ($IsWindows)
 								{
@@ -7102,7 +7102,7 @@ try
 		-Uncompressed:$GenerateUncompressedPackage
 
 
-	$UltimateResult.GeneratedPackage = Get-Item -LiteralPath $GeneratedPackageFilePath -ErrorAction Continue
+	$UltimateResult.GeneratedPackage = Get-Item -LiteralPath $GeneratedPackageFilePath -ErrorAction Stop
 
 	if ($Null -ne $UltimateResult.GeneratedPackage)
 	{

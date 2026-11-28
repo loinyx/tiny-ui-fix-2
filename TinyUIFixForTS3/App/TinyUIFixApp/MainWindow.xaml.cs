@@ -409,7 +409,7 @@ public sealed partial class MainWindow : Window
         var disabledRecommended = _patches.Where(p => p.Recommendation is not null && !p.Enabled).Select(p => p.Id).ToList();
         try
         {
-            await Tuf.GenerateAsync(_home, _game, CurrentSettings(), _order.Select(p => p.Id).ToList(), disabledRecommended,
+            await Tuf.GenerateAsync(_home, _game, _state.UserDataPath, CurrentSettings(), _order.Select(p => p.Id).ToList(), disabledRecommended,
                 line => DispatcherQueue.TryEnqueue(() => { WorkingStep.Text = Step(line); WorkingLog.Text += line + "\n"; }), CancellationToken.None);
             DoneText.Text = L.F("done.body", Label(Scale));
             if (_firstRun)

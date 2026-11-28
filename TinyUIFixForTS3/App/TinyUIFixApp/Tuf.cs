@@ -19,16 +19,19 @@ public static class Tuf
 
     public static Version AppVersion => typeof(Tuf).Assembly.GetName().Version ?? new Version(0, 0);
 
-    /// The folder holding the tool: next to the exe, an existing Tiny UI Fix folder in Documents (keeping its saved choices),
-    /// or the app's own folder, filled from the copy of the tool inside the exe.
+    /// The folder holding the tool: next to the exe, or in an existing Tiny UI Fix folder in Documents.
+    /// Environment.ProcessPath is needed here because AppContext.BaseDirectory can point at the single-file extraction folder.
     public static string FindHome()
     {
-        foreach (var dir in new[] { AppContext.BaseDirectory, Path.GetDirectoryName(Environment.ProcessPath) ?? "",
-                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Electronic Arts", "Tiny UI Fix") })
+        var appDirectory = Path.GetDirectoryName(Environment.ProcessPath ?? "");
+        if (string.IsNullOrWhiteSpace(appDirectory))
+            appDirectory = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tiny UI Fix 2")).FullName;
+        var documentsHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Electronic Arts", "Tiny UI Fix");
+        foreach (var dir in new[] { appDirectory, documentsHome })
         {
             if (File.Exists(Path.Combine(dir, BatName)) || File.Exists(Path.Combine(dir, FolderName, ScriptName))) return dir;
         }
-        return Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tiny UI Fix 2")).FullName;
+        return appDirectory;
     }
 
     /// The exe carries the tool's .bat, so a download is one file; the home's copy follows the exe's when they differ.
@@ -130,7 +133,7 @@ public static class Tuf
         finally { File.Delete(file); }
     }
 
-    public static async Task<string> GenerateAsync(string home, GameInstall? game, Settings settings, IEnumerable<string> loadOrder, IEnumerable<string> disabledRecommended, Action<string> onLine, CancellationToken token)
+    public static async Task<string> GenerateAsync(string home, GameInstall? game, string userDataPath, Settings settings, IEnumerable<string> loadOrder, IEnumerable<string> disabledRecommended, Action<string> onLine, CancellationToken token)
     {
         static string Q(string s) => "'" + s.Replace("'", "''") + "'";
         var order = string.Join(",", loadOrder.Select(Q));
@@ -143,6 +146,10 @@ public static class Tuf
         token.ThrowIfCancellationRequested();
         if (exit != 0 || !output.Contains("A UI-scaled package file was generated", StringComparison.Ordinal))
             throw new ScriptException(L.T("error.notGenerated"), output);
+
+        var package = Path.Combine(userDataPath, "Mods", "TinyUIFix", "tiny-ui-fix.package");
+        if (!File.Exists(package) || new FileInfo(package).Length == 0)
+            throw new ScriptException(L.T("error.notGenerated"), output + Environment.NewLine + $"Expected package file was not created: {package}");
 
         // the web configurator kept this list; without it a switched-off recommendation would come back next time
         File.WriteAllText(Path.Combine(ScriptFolder(home), "LastDisabledRecommendedPatchsets.txt"),

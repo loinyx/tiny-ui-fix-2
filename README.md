@@ -58,6 +58,7 @@ The app is a front-end for the Tiny UI Fix's own script (`Use-TinyUIFixForTS3.ps
 
 - `-WriteConfiguratorStateTo <file>` (new) writes the state the web configurator would show (scales, patchsets, recommendations, load order, game and user-data folders) as JSON, without generating anything.
 - Generating uses the script's existing `-NonInteractive`, `-PatchsetLoadOrder`, `-PatchsetConfiguration` and `-ChangeResourceCFGToLoadTinyUIFixLast`.
+- When the app runs without a prompt, it downloads the missing S3PI and 7-Zip dependencies with the script's existing SHA-256 checks. It only reports success after the package exists.
 - The `TINY_UI_FIX_GAME_PATH` environment variable (new) points the script at a copy of the game outside the usual install locations.
 
 The original `tiny-ui-fix-for-ts3.bat` and its web configurator still work as before.
