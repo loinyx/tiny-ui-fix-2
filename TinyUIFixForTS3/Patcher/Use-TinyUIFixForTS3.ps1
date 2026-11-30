@@ -3889,7 +3889,7 @@ function Apply-PatchesToResources (
 
 			if (-not (Test-Path -LiteralPath ($FFmpeg = Join-Path $BinariesPath $(if ($IsWindows) {'ffmpeg.exe'} else {'ffmpeg'}))) -and $Null -eq ($FFmpeg = (Get-Command ffmpeg -ErrorAction Ignore).Source))
 			{
-				if (Read-YesOrNo "FFmpeg is required to scale images: FFmpeg was not found on this computer.$([Environment]::NewLine)Would you like to download FFmpeg (https://www.ffmpeg.org) now?")
+				if ($NonInteractive -or (Read-YesOrNo "FFmpeg is required to scale images: FFmpeg was not found on this computer.$([Environment]::NewLine)Would you like to download FFmpeg (https://www.ffmpeg.org) now?"))
 				{
 					if ($IsWindows)
 					{
@@ -5706,7 +5706,8 @@ function Use-FileWhatIsDownloadedIfNecessary ($FileDescription, $DestinationDire
 
 			$DownloadSucceeded = try
 			{
-				Invoke-WebRequest -UseBasicParsing -Uri $ActualURL -OutFile $DestinationPath -ErrorAction Continue @ExtraWebRequestArguments > $Null
+				# without a time-out, Windows PowerShell waits forever on a stalled server instead of trying the next URL
+				Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Uri $ActualURL -OutFile $DestinationPath -ErrorAction Continue @ExtraWebRequestArguments > $Null
 				$?
 			}
 			catch

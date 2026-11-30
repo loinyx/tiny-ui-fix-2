@@ -141,6 +141,7 @@ public static class Tuf
             $"UIScale = {Q(settings.UIScale)}; TextScale = {Q(settings.TextScale)}; CursorScale = {Q(settings.CursorScale)}; " +
             $"CursorScalingAlgorithm = {Q(settings.CursorScalingAlgorithm)}; DisableRuntimeModMismatchCheck = ${(settings.DisableRuntimeModMismatchCheck ? "true" : "false")}" +
             "}}";
+        var started = DateTime.UtcNow;
         // a first install's Resource.cfg doesn't load Mods\TinyUIFix yet; the script adds the line only when it's needed
         var (exit, output) = await RunAsync(home, game, $"-ChangeResourceCFGToLoadTinyUIFixLast -PatchsetLoadOrder {order} -PatchsetConfiguration {config}", onLine, token);
         token.ThrowIfCancellationRequested();
@@ -148,7 +149,9 @@ public static class Tuf
             throw new ScriptException(L.T("error.notGenerated"), output);
 
         var package = Path.Combine(userDataPath, "Mods", "TinyUIFix", "tiny-ui-fix.package");
-        if (!File.Exists(package) || new FileInfo(package).Length == 0)
+        // the script prints its success line even after a failure, and a package from an earlier run would still be there
+        var written = new FileInfo(package);
+        if (!written.Exists || written.Length == 0 || written.LastWriteTimeUtc < started)
             throw new ScriptException(L.T("error.notGenerated"), output + Environment.NewLine + $"Expected package file was not created: {package}");
 
         // the web configurator kept this list; without it a switched-off recommendation would come back next time
